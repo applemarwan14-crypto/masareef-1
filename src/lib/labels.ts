@@ -43,6 +43,7 @@ export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; hint: 
   { kind: 'trip', label: 'الرحلات', hint: 'بداية الرحلة ونهايتها وميزانيتها' },
   { kind: 'renewal', label: 'التجديدات والضمانات', hint: 'قبل الموعد بأيام، والمستندات قبل شهر' },
   { kind: 'duplicate', label: 'الخصم المكرر', hint: 'نفس المبلغ من نفس المتجر مرتين خلال دقائق' },
+  { kind: 'subscription', label: 'الاشتراكات', hint: 'اشتراك جديد انخصم، أو اشتراك تغيّر سعره' },
   { kind: 'daily', label: 'التذكير اليومي', hint: 'كل يوم الساعة 9 الصبح' },
 ];
 

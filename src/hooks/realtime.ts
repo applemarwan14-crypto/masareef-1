@@ -19,6 +19,7 @@ export function useRealtimeSync(householdId: string, userId: string) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter }, () => refresh(['trips', 'trip-expenses']))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter }, () => refresh(['cards']))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'renewals', filter }, () => refresh(['renewals']))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions', filter }, () => refresh(['subscriptions']))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => refresh(['notifications']))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sms_messages', filter: `user_id=eq.${userId}` }, () => refresh(['sms']))
       .subscribe();

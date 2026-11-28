@@ -8,7 +8,7 @@ import { useUnreadCount } from '../hooks/queries';
 
 // لون خفيف لكل قسم حتى تتعرف عليه العين بسرعة
 const TINT: Record<string, string> = {
-  '/recurring': '#0C7A57', '/trips': '#2563EB', '/renewals': '#C2410C', '/years': '#7C3AED',
+  '/recurring': '#0C7A57', '/trips': '#2563EB', '/renewals': '#C2410C', '/subscriptions': '#E50914', '/years': '#7C3AED',
   '/cards': '#121714', '/sms': '#0891B2', '/notifications': '#DB2777', '/settings': '#77807B',
 };
 
