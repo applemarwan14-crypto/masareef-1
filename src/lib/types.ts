@@ -131,7 +131,7 @@ export interface Renewal {
 
 export type NotificationKind =
   | 'sms_added' | 'family_expense' | 'budget' | 'recurring_due' | 'month_summary'
-  | 'sms_failed' | 'trip' | 'renewal' | 'duplicate' | 'daily' | 'test';
+  | 'sms_failed' | 'trip' | 'renewal' | 'duplicate' | 'daily' | 'test' | 'subscription';
 
 export interface AppNotification {
   id: string;
@@ -206,4 +206,24 @@ export interface StatementRow {
   merchant: string | null;
   category_id: string | null;
   matched_expense_id: string | null;
+}
+
+export interface Subscription {
+  id: string;
+  household_id: string;
+  merchant_key: string;
+  name: string;
+  amount: number;            // آخر سعر بالهللة
+  prev_amount: number | null;
+  currency: string | null;
+  orig_amount: number | null;
+  category_id: string | null;
+  status: 'suggested' | 'active' | 'dismissed';
+  reason: 'known' | 'category' | 'repeat' | 'manual';
+  first_charged: ISODate;
+  last_charged: ISODate;
+  charges: number;           // عدد الأشهر اللي انخصم فيها
+  day_of_month: number | null;
+  recurring_id: string | null;
+  price_changed_at: ISODate | null;
 }

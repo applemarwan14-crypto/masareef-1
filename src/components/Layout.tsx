@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  AirplaneTilt, Bell, CalendarCheck, ChartLineUp, ChatCircleText, CreditCard, GearSix, House, ListBullets,
+  AirplaneTilt, ArrowsClockwise, Bell, CalendarCheck, ChartLineUp, ChatCircleText, CreditCard, GearSix, House, ListBullets,
   Plus, Repeat, SquaresFour, Stack, type Icon,
 } from '@phosphor-icons/react';
 import { useHousehold } from '../hooks/household';
@@ -26,6 +26,7 @@ export const NAV: NavItem[] = [
   { to: '/recurring', label: 'الثابتة', icon: Repeat, group: 'main' },
   { to: '/insights', label: 'قراءات', icon: ChartLineUp, group: 'main' },
   { to: '/trips', label: 'الرحلات', icon: AirplaneTilt, group: 'plan' },
+  { to: '/subscriptions', label: 'الاشتراكات', icon: ArrowsClockwise, group: 'plan' },
   { to: '/renewals', label: 'التجديدات', icon: CalendarCheck, group: 'plan' },
   { to: '/years', label: 'السنوات', icon: Stack, group: 'plan' },
   { to: '/cards', label: 'البطاقات', icon: CreditCard, group: 'more' },

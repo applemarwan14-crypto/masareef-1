@@ -25,6 +25,7 @@ const SmsLog = lazy(() => import('./pages/SmsLog'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const More = lazy(() => import('./pages/More'));
 const Statements = lazy(() => import('./pages/Statements'));
+const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 
 export default function App() {
   const { session, loading } = useAuth();
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="trips" element={<Trips />} />
             <Route path="trips/:id" element={<Trips />} />
             <Route path="renewals" element={<Renewals />} />
+            <Route path="subscriptions" element={<Subscriptions />} />
             <Route path="insights" element={<Insights />} />
             <Route path="years" element={<Years />} />
             <Route path="cards" element={<Cards />} />

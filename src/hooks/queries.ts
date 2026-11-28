@@ -16,6 +16,7 @@ export const keys = {
   trips: (h: string) => ['trips', h] as const,
   tripExpenses: (t: string) => ['trip-expenses', t] as const,
   renewals: (h: string) => ['renewals', h] as const,
+  subscriptions: (h: string) => ['subscriptions', h] as const,
   notifications: (u: string) => ['notifications', u] as const,
   prefs: (u: string) => ['prefs', u] as const,
   sms: (u: string) => ['sms', u] as const,
@@ -26,7 +27,7 @@ export const keys = {
 };
 
 /** كل ما يتأثر بتغيير في المصروفات */
-export const EXPENSE_DEPENDENT = ['expenses', 'monthly', 'recurring-payments', 'trip-expenses', 'trips', 'years', 'sms'];
+export const EXPENSE_DEPENDENT = ['expenses', 'monthly', 'recurring-payments', 'trip-expenses', 'trips', 'years', 'sms', 'subscriptions'];
 
 const onError = (e: Error) => toast.error(e.message);
 
@@ -247,6 +248,41 @@ export function useDeleteRenewal() {
     mutationFn: api.deleteRenewal,
     onSuccess: () => toast.success('تم الحذف'),
     onSettled: () => invalidate('renewals'),
+    onError,
+  });
+}
+
+// ---------- الاشتراكات ----------
+export function useSubscriptions() {
+  const { household } = useHousehold();
+  return useQuery({ queryKey: keys.subscriptions(household.id), queryFn: () => api.fetchSubscriptions(household.id) });
+}
+
+export function useUpdateSubscription() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (v: { id: string; patch: Parameters<typeof api.updateSubscription>[1] }) => api.updateSubscription(v.id, v.patch),
+    onSettled: () => invalidate('subscriptions'),
+    onError,
+  });
+}
+
+export function useSubscriptionToRecurring() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: api.subscriptionToRecurring,
+    onSuccess: () => toast.success('انضاف للثابتة، والأشهر اللي انخصمت صارت مدفوعة'),
+    onSettled: () => invalidate('subscriptions', 'recurring', 'recurring-payments', 'expenses'),
+    onError,
+  });
+}
+
+export function useScanSubscriptions() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: api.scanSubscriptions,
+    onSuccess: (n) => toast.success(n > 0 ? `لقينا ${n} اشتراك جديد` : 'ما في اشتراكات جديدة'),
+    onSettled: () => invalidate('subscriptions'),
     onError,
   });
 }

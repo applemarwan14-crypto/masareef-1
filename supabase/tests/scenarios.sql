@@ -272,6 +272,63 @@ end $$;
 select sum(total) as after_total from monthly_category_totals where month < date_trunc('year', current_date) \gset
 \echo totals before/after archive: :before_total / :after_total
 
+-- ---------- كاشف الاشتراكات ----------
+delete from expenses where merchant = 'Netflix';  -- من سيناريو سابق
+delete from subscriptions;
+select id as bills from categories where household_id = :'hid' and name = 'الفواتير والاشتراكات' \gset
+insert into expenses (household_id, category_id, amount, expense_date, merchant, source, created_by) values
+  (:'hid', :'other',   7100, current_date - 61, 'Netfli', 'sms', :'u1'),
+  (:'hid', :'other',   7100, current_date - 31, 'NETFLI', 'sms', :'u1'),
+  (:'hid', :'other',  20000, current_date - 40, 'Gym Fit 4411', 'sms', :'u1'),
+  (:'hid', :'other',  20000, current_date - 10, 'Gym Fit 9921', 'sms', :'u1'),
+  (:'hid', :'grocery', 4300, current_date - 40, 'Danube', 'sms', :'u1'),
+  (:'hid', :'grocery', 8800, current_date - 10, 'Danube', 'sms', :'u1'),
+  (:'hid', :'bills',   4499, current_date - 20, 'Mbc', 'sms', :'u1'),
+  (:'hid', :'bills',   1299, current_date - 20, 'APPLE', 'sms', :'u1'),
+  (:'hid', :'bills',   3999, current_date - 19, 'Apple', 'sms', :'u1');
+do $$ begin
+  assert (select charges from subscriptions where name = 'Netflix') = 2, 'netflix counted twice';
+  assert (select reason from subscriptions where merchant_key = 'gym fit') = 'repeat', 'repeat detected';
+  assert (select charges from subscriptions where merchant_key = 'gym fit') = 2, 'repeat has both charges';
+  assert not exists (select 1 from subscriptions where merchant_key = 'danube'), 'groceries are not subscriptions';
+  assert (select count(*) from subscriptions where name = 'Apple') = 2, 'two apple subscriptions';
+  assert (select name from subscriptions where name = 'شاهد MBC') = 'شاهد MBC', 'known name';
+  assert (select count(*) from notifications where kind = 'subscription' and title like 'لقينا%') >= 4, 'new-sub notifications';
+end $$;
+select count(*) as subs_before, sum(charges) as charges_before from subscriptions \gset
+select pg_temp.as_user(:'u1');
+set role authenticated;
+select scan_subscriptions() as scanned \gset
+select scan_subscriptions() as scanned2 \gset
+reset role;
+-- الفحص يتكرر بأمان (القسمة على صفر = فشل)
+select 1 / (count(*) = :subs_before and sum(charges) = :charges_before)::int as idempotent from subscriptions;
+
+-- السعر تغيّر
+insert into expenses (household_id, category_id, amount, expense_date, merchant, source, created_by)
+values (:'hid', :'other', 7900, current_date - 1, 'Netfli', 'sms', :'u1');
+do $$ begin
+  assert (select amount from subscriptions where name = 'Netflix') = 7900, 'new price';
+  assert (select prev_amount from subscriptions where name = 'Netflix') = 7100, 'old price kept';
+  assert exists (select 1 from notifications where kind = 'subscription' and title = 'زاد سعر Netflix'), 'price notification';
+end $$;
+
+-- أضفه للثابتة: الأشهر المخصومة تصير مدفوعة
+select id as netflix from subscriptions where name = 'Netflix' \gset
+select pg_temp.as_user(:'u1');
+set role authenticated;
+select subscription_to_recurring(:'netflix') as rec \gset
+reset role;
+do $$ begin
+  assert (select status from subscriptions where name = 'Netflix') = 'active', 'active after linking';
+  assert (select count(*) from expenses where recurring_id = (select recurring_id from subscriptions where name = 'Netflix')) = 3, 'three months paid';
+  assert (select source from expenses where merchant = 'NETFLI') = 'sms', 'source stays sms';
+end $$;
+
+-- حذف المصروف يحدّث الاشتراك، وحذف آخر خصم يشيل الاقتراح
+delete from expenses where merchant = 'Mbc';
+do $$ begin assert not exists (select 1 from subscriptions where name = 'شاهد MBC'), 'suggestion removed with its charge'; end $$;
+
 -- ---------- التنظيف ----------
 select pg_temp.as_user(:'u1');
 set role authenticated;

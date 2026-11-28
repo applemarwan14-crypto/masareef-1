@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import type {
   AppNotification, Card, Category, CategorySnapshot, Expense, Household, InsightNotes, ISODate, Member, MonthKey,
-  MonthlyTotal, OrganizePlan, Recurring, Renewal, SmsMessage, StatementImport, StatementRow, Trip, YearRow,
+  MonthlyTotal, OrganizePlan, Recurring, Renewal, SmsMessage, StatementImport, StatementRow, Subscription, Trip, YearRow,
 } from './types';
 
 /** يرمي خطأ مقروءاً بالعربية عند فشل الطلب */
@@ -322,3 +322,13 @@ export const fetchStatementRows = async (importId: string) =>
 export const setStatementRowCategory = async (id: string, categoryId: string | null) =>
   check(await supabase.from('statement_rows').update({ category_id: categoryId }).eq('id', id));
 export const deleteStatement = async (id: string) => check(await supabase.from('statement_imports').delete().eq('id', id));
+
+// ---------- الاشتراكات ----------
+export const fetchSubscriptions = async (householdId: string) =>
+  check(await supabase.from('subscriptions').select('*').eq('household_id', householdId)
+    .order('last_charged', { ascending: false })) as Subscription[];
+export const updateSubscription = async (id: string, patch: Partial<Pick<Subscription, 'name' | 'status'>>) =>
+  check(await supabase.from('subscriptions').update(patch).eq('id', id));
+export const scanSubscriptions = async () => check(await supabase.rpc('scan_subscriptions')) as number;
+export const subscriptionToRecurring = async (id: string) =>
+  check(await supabase.rpc('subscription_to_recurring', { p_id: id })) as string;

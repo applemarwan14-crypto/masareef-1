@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import {
-  AirplaneTilt, Bell, CalendarCheck, ChartPieSlice, ChatCircleText, Checks, Copy, Repeat, Sun, Target, UsersThree, Warning,
+  AirplaneTilt, ArrowsClockwise, Bell, CalendarCheck, ChartPieSlice, ChatCircleText, Checks, Copy, Repeat, Sun, Target, UsersThree, Warning,
   type Icon,
 } from '@phosphor-icons/react';
 import { Button, EmptyState, Spinner, cx } from '../components/ui';
@@ -11,7 +11,7 @@ import type { AppNotification, NotificationKind } from '../lib/types';
 
 const ICONS: Record<NotificationKind, Icon> = {
   sms_added: ChatCircleText, family_expense: UsersThree, budget: Target, recurring_due: Repeat, month_summary: ChartPieSlice,
-  sms_failed: Warning, trip: AirplaneTilt, renewal: CalendarCheck, duplicate: Copy, daily: Sun, test: Bell,
+  sms_failed: Warning, trip: AirplaneTilt, renewal: CalendarCheck, duplicate: Copy, daily: Sun, test: Bell, subscription: ArrowsClockwise,
 };
 
 export default function NotificationsPage() {
