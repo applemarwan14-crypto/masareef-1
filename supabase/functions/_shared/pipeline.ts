@@ -51,6 +51,7 @@ export interface ExpenseFields {
   original_amount: number | null;
   original_currency: string | null;
   fx_rate: number | null;
+  fee_amount: number | null; // رسوم العمليات الدولية بالهللة (داخلة في amount)
   category_name: string | null;
 }
 
@@ -62,6 +63,7 @@ export function buildExpense(p: ParsedSms, opts: { rate: number | null; cardId: 
   let halalas: number;
   let original: number | null = null;
   let fx: number | null = null;
+  let feeHalalas: number | null = null;
 
   if (currency === 'SAR' || !/^[A-Z]{3}$/.test(currency)) {
     halalas = Math.round(amount * 100);
@@ -69,7 +71,9 @@ export function buildExpense(p: ParsedSms, opts: { rate: number | null; cardId: 
     original = Math.round(amount * 100);
     if (p.sar_amount && p.sar_amount > 0) {
       halalas = Math.round(p.sar_amount * 100);
-      fx = Number((p.sar_amount / amount).toFixed(8));
+      feeHalalas = p.fee && p.fee > 0 && p.fee < p.sar_amount ? Math.round(p.fee * 100) : null;
+      // سعر الصرف بدون الرسوم
+      fx = Number((((halalas - (feeHalalas ?? 0)) / 100) / amount).toFixed(8));
     } else if (opts.rate) {
       halalas = Math.round(amount * opts.rate * 100);
       fx = Number(opts.rate.toFixed(8));
@@ -92,6 +96,7 @@ export function buildExpense(p: ParsedSms, opts: { rate: number | null; cardId: 
       original_amount: original,
       original_currency: original ? currency : null,
       fx_rate: fx,
+      fee_amount: feeHalalas,
       category_name: p.category,
     },
   };

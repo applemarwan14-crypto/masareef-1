@@ -24,6 +24,7 @@ export interface ParsedSms {
   amount: number | null;      // بالعملة الأصلية (ريال، دولار…)
   currency: string | null;    // ISO مثل SAR، USD
   sar_amount: number | null;  // المبلغ بالريال إن ذكرته الرسالة صراحة لعملية أجنبية
+  fee?: number | null;        // رسوم العمليات الدولية بالريال (داخلة في sar_amount)
   merchant: string | null;    // اسم المتجر منظّفاً
   date: string | null;        // YYYY-MM-DD
   card_last4: string | null;
