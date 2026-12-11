@@ -65,6 +65,14 @@ const COUNTRY: Record<string, string> = {
   GEO: 'GE', جورجيا: 'GE', AZE: 'AZ', أذربيجان: 'AZ', MYS: 'MY', ماليزيا: 'MY', IDN: 'ID', إندونيسيا: 'ID',
   THA: 'TH', تايلاند: 'TH', MDV: 'MV', المالديف: 'MV', JPN: 'JP', اليابان: 'JP', MAR: 'MA', المغرب: 'MA',
   LBN: 'LB', لبنان: 'LB', BIH: 'BA', البوسنة: 'BA', SGP: 'SG', سنغافورة: 'SG', IND: 'IN', الهند: 'IN',
+  GRC: 'GR', اليونان: 'GR', CYP: 'CY', قبرص: 'CY', PRT: 'PT', البرتغال: 'PT', BEL: 'BE', بلجيكا: 'BE',
+  CZE: 'CZ', التشيك: 'CZ', HUN: 'HU', المجر: 'HU', POL: 'PL', بولندا: 'PL', IRL: 'IE', أيرلندا: 'IE',
+  SWE: 'SE', السويد: 'SE', NOR: 'NO', النرويج: 'NO', DNK: 'DK', الدنمارك: 'DK', FIN: 'FI', فنلندا: 'FI',
+  HRV: 'HR', كرواتيا: 'HR', ALB: 'AL', ألبانيا: 'AL', MNE: 'ME', MLT: 'MT', مالطا: 'MT', ROU: 'RO', رومانيا: 'RO',
+  BGR: 'BG', SRB: 'RS', SVN: 'SI', SVK: 'SK', CAN: 'CA', كندا: 'CA', AUS: 'AU', أستراليا: 'AU', NZL: 'NZ',
+  ZAF: 'ZA', KEN: 'KE', كينيا: 'KE', TZA: 'TZ', تنزانيا: 'TZ', MUS: 'MU', موريشيوس: 'MU', SYC: 'SC', سيشل: 'SC',
+  LKA: 'LK', سريلانكا: 'LK', PHL: 'PH', الفلبين: 'PH', KOR: 'KR', كوريا: 'KR', CHN: 'CN', الصين: 'CN',
+  HKG: 'HK', VNM: 'VN', فيتنام: 'VN', PAK: 'PK', باكستان: 'PK', UZB: 'UZ', أوزبكستان: 'UZ', KAZ: 'KZ', كازاخستان: 'KZ',
 };
 const CURRENCY_COUNTRY: Record<string, string> = {
   AED: 'AE', BHD: 'BH', KWD: 'KW', QAR: 'QA', OMR: 'OM', EGP: 'EG', JOD: 'JO', TRY: 'TR', GBP: 'GB',
@@ -72,6 +80,9 @@ const CURRENCY_COUNTRY: Record<string, string> = {
 };
 
 function findCountry(s: string): string | null {
+  // «في GRC» (رمز الدولة بعد «في» في رسائل الشراء الدولي)
+  const iso3 = /(?:^|\n|\s)في\s+([A-Z]{3})\s*(?:\n|$)/u.exec(s);
+  if (iso3 && COUNTRY[iso3[1]!]) return COUNTRY[iso3[1]!]!;
   const m = /(?:دولة|الدولة|البلد|country)\s*[:：]?\s*([A-Za-z؀-ۿ ]{2,30}?)\s*(?:\n|$|,|،)/iu.exec(s);
   if (!m) return null;
   const v = m[1]!.trim();
@@ -192,6 +203,21 @@ function findTxDate(s: string, today: string): string | null {
   return iso && !Number.isNaN(Date.parse(iso)) ? iso : null;
 }
 
+// ---------- سعر الصرف والرسوم ----------
+const NUM_RE = '(\\d+(?:\\.\\d+)?)';
+/** «سعر الصرف 4.08» = ريال لكل وحدة من العملة الأجنبية */
+function findRate(s: string): number | null {
+  const m = new RegExp(`(?:سعر الصرف|سعر التحويل|سعر تحويل العملات|exchange rate|fx rate)\\s*[:：]?\\s*${NUM_RE}`, 'iu').exec(s);
+  const v = m ? Number(m[1]) : NaN;
+  return v > 0.001 && v < 1000 && v !== 1 ? v : null;
+}
+/** «رسوم العمليات الدولية 4.50 SAR» بالريال */
+function findFee(s: string): number | null {
+  const m = new RegExp(`(?:رسوم|fee)[^\\d\\n]{0,30}${NUM_RE}\\s*(?:SAR|ر\\.?\\s?س|ريال)`, 'iu').exec(s);
+  const v = m ? Number(m[1]) : NaN;
+  return v > 0 && v < 100000 ? v : null;
+}
+
 // ---------- القراءة ----------
 function kindOf(low: string, hasMoney: boolean): SmsKind {
   if (/(إيداع|ايداع|راتب|حوالة واردة|تحويل وارد|deposit|credited|incoming|استلام حوالة)/.test(low)) return 'deposit';
@@ -214,7 +240,8 @@ export function parseLocal(message: string, categoryNames: readonly string[], to
   const skip = quickSkip(s);
   if (skip) return { ...base, kind: skip === 'رمز تحقق' ? 'otp' : skip === 'عملية مرفوضة' ? 'declined' : 'refund' };
 
-  const money = findMoney(s).filter((m) => !/(رصيد|متاح|balance|bal)/.test(m.context));
+  // ليست مبلغ العملية: الرصيد، الحد المتبقي، الرسوم، الضريبة
+  const money = findMoney(s).filter((m) => !/(رصيد|متاح|المتبقي|balance|bal|رسوم|fee|ضريبة|vat)/.test(m.context));
   const renewal = findRenewal(s);
   if (renewal && !/(شراء|purchase|سداد|مبلغ)/.test(low)) return { ...base, kind: 'renewal', renewal };
 
@@ -230,6 +257,10 @@ export function parseLocal(message: string, categoryNames: readonly string[], to
     : kind === 'withdrawal' ? 'atm' : kind === 'bill' ? 'sadad' : kind === 'transfer_out' ? 'transfer'
     : /(مدى|mada)/.test(low) ? 'mada' : /(\bpos\b|نقاط البيع)/.test(low) ? 'pos' : kind === 'purchase' ? 'pos' : null;
   const country = findCountry(s) ?? (foreign ? CURRENCY_COUNTRY[foreign.currency] ?? null : sar ? 'SA' : null);
+  // عملية أجنبية: المبلغ بالريال = المبلغ × سعر الصرف المذكور + رسوم العمليات الدولية
+  const fee = foreign ? findFee(s) : null;
+  const rate = foreign && !sar ? findRate(s) : null;
+  const sarFromRate = foreign && rate ? Math.round((foreign.amount * rate + (fee ?? 0)) * 100) / 100 : null;
   const hay = `${rawMerchant ?? ''} ${merchant ?? ''} ${low}`;
 
   return {
@@ -237,7 +268,8 @@ export function parseLocal(message: string, categoryNames: readonly string[], to
     kind,
     amount: foreign?.amount ?? sar?.amount ?? null,
     currency: foreign?.currency ?? (sar ? 'SAR' : null),
-    sar_amount: foreign && sar ? sar.amount : null,
+    sar_amount: foreign && sar ? sar.amount : sarFromRate,
+    fee: sarFromRate !== null ? fee : null,
     merchant,
     date: findTxDate(s, today),
     card_last4: card.last4,

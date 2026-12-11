@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildExpense } from './pipeline.ts';
 import { findDate, hijriToGregorian, toHijri } from './hijri.ts';
 import { parseLocal, prettyMerchant } from './sms-local.ts';
 import { maskSensitive, normalizeDigits, quickSkip } from './text.ts';
@@ -129,5 +130,34 @@ describe('currency punctuation', () => {
   it('reads codes after a colon and before a full stop', () => {
     expect(parseLocal('شراء\nمبلغ:SAR 12', CATS, TODAY).amount).toBe(12);
     expect(parseLocal('Purchase of 50 SAR. at Danube', CATS, TODAY).amount).toBe(50);
+  });
+});
+
+describe('international card purchase with exchange rate and fee', () => {
+  const GREECE = 'شراء عبر نقاط البيع دولية (Apple Pay)\nرسوم العمليات الدولية 4.50 SAR\nسعر الصرف 4.08\nمبلغ 48.00 EUR\nبطاقة ائتمانية ***2264\nمن LIAM HOLD\nفي GRC\nالتاريخ 06/12/26 16:34\nالصرف المتبقي 43163.05 SAR';
+
+  it('charges amount × rate + fee, not the fee or the remaining limit', () => {
+    const p = parseLocal(GREECE, CATS, '2026-12-11');
+    expect(p).toMatchObject({
+      kind: 'purchase', amount: 48, currency: 'EUR', sar_amount: 200.34, fee: 4.5,
+      country: 'GR', payment_method: 'apple_pay', card_last4: '2264', date: '2026-12-06',
+    });
+  });
+
+  it('builds the expense in halalas with the fee kept apart', () => {
+    const b = buildExpense(parseLocal(GREECE, CATS, '2026-12-11'), { rate: null, cardId: null });
+    expect(b.ok && b.expense).toMatchObject({
+      amount: 20034, fee_amount: 450, original_amount: 4800, original_currency: 'EUR', fx_rate: 4.08, country: 'GR',
+    });
+  });
+
+  it('online USD purchase with rate and fee', () => {
+    const p = parseLocal('شراء إنترنت \nبمبلغ 230.00 USD\nرسوم العمليات الدولية 19.86 SAR\nسعر الصرف 3.75\nبطاقة ائتمانية ***2264\nمن ANTHROPIC\nالتاريخ 06/11/26 04:08\nالصرف المتبقي 27672.71 SAR', CATS, '2026-12-11');
+    expect(p).toMatchObject({ amount: 230, currency: 'USD', sar_amount: 882.36, fee: 19.86, payment_method: 'online' });
+  });
+
+  it('SAR purchase abroad keeps the SAR amount (rate 1 is ignored)', () => {
+    const p = parseLocal('شراء إنترنت\nعبر: *1122, Visa\nب: 71 SAR\nمن: Netfli\nسعر تحويل العملات: 1\nرسوم العملية: 1.42 SAR\nالدولة: NL\nفى: 03/12/26 13:25', CATS, '2026-12-11');
+    expect(p).toMatchObject({ amount: 71, currency: 'SAR', country: 'NL' });
   });
 });
