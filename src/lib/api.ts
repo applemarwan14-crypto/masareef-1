@@ -230,6 +230,12 @@ export async function callAi<T>(body: Record<string, unknown>): Promise<T> {
 export const suggestOrganize = () => callAi<OrganizePlan>({ action: 'organize' });
 export const fetchInsightNotes = (month: MonthKey, facts: unknown, refresh = false) =>
   callAi<InsightNotes>({ action: 'insights', month, facts, refresh });
+/** آخر قراءة محفوظة للشهر (تظهر لما ربط Claude مو مفعّل أو ما رد) */
+export async function fetchSavedInsight(householdId: string, month: MonthKey) {
+  const row = check(await supabase.from('ai_insights').select('notes, created_at')
+    .eq('household_id', householdId).eq('month', month).maybeSingle()) as { notes: InsightNotes; created_at: string } | null;
+  return row ? { ...row.notes, savedAt: row.created_at } : null;
+}
 export const fxRate = (currency: string) => callAi<{ currency: string; rate: number; date: ISODate }>({ action: 'fx', currency });
 export interface ParsedRenewalText {
   kind: Renewal['kind']; title: string; due_date: ISODate | null; person: string | null; amount: number | null; notes: string | null;
