@@ -5,7 +5,8 @@ import { useExpenseSheet } from '../components/Layout';
 import { Button, Card, EmptyState, MonthSwitcher, Spinner, cx, Money } from '../components/ui';
 import { useHousehold } from '../hooks/household';
 import { useCategories, useExpenses, useRecurring, useSaveRecurring } from '../hooks/queries';
-import { fetchInsightNotes } from '../lib/api';
+import { fetchInsightNotes, fetchSavedInsight } from '../lib/api';
+import type { InsightNotes } from '../lib/types';
 import { addMonths, daysInMonth, formatDayShort, formatMonth, monthOf, todayISO } from '../lib/dates';
 import { WEEKDAYS, anomalies, buildFacts, habits, recurringCandidates, salaryEffect, weekdayStats } from '../lib/insights';
 
@@ -35,7 +36,15 @@ export default function InsightsPage() {
   const [refresh, setRefresh] = useState(0);
   const notes = useQuery({
     queryKey: ['insight-notes', household.id, month, JSON.stringify(facts), refresh],
-    queryFn: () => fetchInsightNotes(month, facts, refresh > 0),
+    queryFn: async (): Promise<InsightNotes & { savedAt?: string }> => {
+      try {
+        return await fetchInsightNotes(month, facts, refresh > 0);
+      } catch (err) {
+        const saved = await fetchSavedInsight(household.id, month).catch(() => null);
+        if (saved) return saved;
+        throw err;
+      }
+    },
     enabled: !isPending && facts.transactions > 0,
     staleTime: Infinity,
     retry: false,
@@ -75,7 +84,11 @@ export default function InsightsPage() {
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-muted">الأرقام محسوبة من عملياتكم بالضبط، وClaude يكتب الملاحظات فقط.</p>
+              <p className="text-[11px] text-muted">
+                {notes.data.savedAt
+                  ? `قراءة محفوظة بتاريخ ${formatDayShort(notes.data.savedAt.slice(0, 10))}، وتتحدث لما ينربط Claude.`
+                  : 'الأرقام محسوبة من عملياتكم بالضبط، وClaude يكتب الملاحظات فقط.'}
+              </p>
             </>)}
         </Card>
 
